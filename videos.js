@@ -37,7 +37,7 @@ const SITE = {
   ],
 
   videos: [
-    { page: "reels", title: "Reel one",   role: "Edit", year: 2026, link: "", vertical: true },
+    { page: "reels", title: "Reel one",   role: "Edit", year: 2026, link: "https://youtu.be/QDnsE2zlbak", vertical: true },
     { page: "reels", title: "Reel two",   role: "Edit", year: 2026, link: "", vertical: true },
     { page: "reels", title: "Reel three", role: "Edit", year: 2025, link: "", vertical: true },
 
