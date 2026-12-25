@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="rgb(38,38,38)">
+<title>Portfolio</title>
+<link rel="icon" href="assets/icon.svg">
+<link rel="preload" href="assets/fonts/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="home">
+<section class="intro" aria-label="Intro video">
+  <svg class="line" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="M-60 860C260 850 420 800 560 610S780 330 1010 290S1420 220 1680 60"/></svg>
+  <div class="film"></div>
+  <button class="sound" aria-label="Turn sound on" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <a class="down" href="#work" aria-label="Go to the work"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 14l7 7 7-7"/></svg></a>
+</section>
+<header class="bar"><a class="name" href="index.html"></a><nav><a href="#work">Work</a><a href="#contact">Contact</a><a class="cv" download>Download CV</a></nav></header>
+<main>
+  <section id="work"><div class="tiles"></div></section>
+  <section class="brands">
+    <svg class="line" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1130 1030C1290 1020 1310 900 1400 850S1520 800 1660 730"/></svg>
+    <h2 class="reveal">Brands I have worked with</h2>
+    <div class="logos reveal"><div class="belt"><ul>
+      <li style="--w:150"><img src="assets/logos/printages.svg" alt="Printages"></li>
+      <li style="--w:210"><img src="assets/logos/shyft.svg" alt="Shyft"></li>
+      <li style="--w:165"><img src="assets/logos/ms-production.svg" alt="MS Production"></li>
+      <li style="--w:150"><img src="assets/logos/dev.svg" alt="Dev"></li>
+      <li style="--w:160"><img src="assets/logos/ws-enterprises.svg" alt="W&amp;S Enterprises"></li>
+      <li style="--w:195"><img src="assets/logos/aaa-engineers.svg" alt="AAA Engineers and Architectures"></li>
+    </ul></div></div>
+    <p class="count reveal"></p>
+  </section>
+</main>
+<footer id="contact"><p class="about reveal"></p><div class="reach reveal"><a class="mail"></a><a class="phone"></a></div><div class="social reveal"></div></footer>
+<dialog class="player" aria-label="Video player"><button class="close" aria-label="Close video"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></svg></button><div class="screen"></div><p class="now"></p></dialog>
+<script src="videos.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

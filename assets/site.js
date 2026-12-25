@@ -1,0 +1,129 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const local = location.protocol === 'file:';   // YouTube refuses to play inside a page opened from a folder
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Accepts any YouTube link (watch, youtu.be, shorts, embed, live) or a bare video id.
+  const ytId = s => {
+    s = (s || '').trim();
+    const m = s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/) || s.match(/^([\w-]{11})$/);
+    return m ? m[1] : '';
+  };
+
+  // Stand-in artwork, shown until a video has a link.
+  const curves = [
+    'M-40 420C180 410 250 330 330 230S520 90 860 60', 'M-40 90C200 60 260 380 440 360S600 90 860 130',
+    'M-40 300C120 60 260 60 380 230S620 440 860 180', 'M100 500C160 260 330 330 420 210S560 -20 760 -40',
+    'M-40 200C160 420 330 400 420 240S640 20 860 330'];
+  const art = n => {
+    const box = make('span'); 
+    box.innerHTML = `<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${curves[n % curves.length]}"/></svg>`;
+    return box.firstChild;
+  };
+  const picture = (v, n) => {
+    const pic = make('span', { className: 'pic' }), id = v && ytId(v.link);
+    if (!id) { pic.append(art(n)); return pic; }
+    const base = `https://i.ytimg.com/vi/${id}/`;
+    // YouTube answers a missing size with a tiny grey picture, so check the width too.
+    const tries = v.vertical ? ['oardefault.jpg', 'hqdefault.jpg'] : ['maxresdefault.jpg', 'hqdefault.jpg'];
+    const img = make('img', { alt: '', loading: 'lazy', decoding: 'async' });
+    let i = 0;
+    const next = () => { if (++i < tries.length) img.src = base + tries[i]; else img.replaceWith(art(n)); };
+    img.onerror = next; img.onload = () => { if (img.naturalWidth <= 120) next(); };
+    img.src = base + tries[0]; pic.append(img);
+    return pic;
+  };
+
+  // Shared text
+  document.title = SITE.name;
+  $$('.name').forEach(e => e.textContent = SITE.name);
+  $$('.mail').forEach(e => { e.textContent = SITE.email; e.href = 'mailto:' + SITE.email; });
+  $$('.phone').forEach(e => { if (!SITE.phone) return e.remove(); e.textContent = SITE.phone; e.href = 'tel:' + SITE.phone.replace(/[^\d+]/g, ''); });
+  $$('.cv').forEach(e => { if (!SITE.cv) return e.remove(); e.href = SITE.cv; });
+  $$('.about').forEach(e => e.textContent = SITE.about);
+  $$('.social').forEach(e => Object.entries(SITE.links).forEach(([t, u]) => u && e.append(make('a', { href: u, textContent: t, target: '_blank', rel: 'noopener' }))));
+  $$('.count').forEach(e => e.textContent = `+ ${SITE.clients} clients`);
+
+  // Home: one tile for each kind of work
+  const tiles = $('.tiles');
+  if (tiles) SITE.pages.forEach((p, n) => {
+    const own = SITE.videos.filter(v => v.page === p.id);
+    const lead = own.find(v => ytId(v.link) && !v.vertical) || own.find(v => ytId(v.link));
+    const a = make('a', { className: 'tile reveal', href: 'work.html?type=' + encodeURIComponent(p.id) }, picture(lead, n), make('b', { textContent: p.title }));
+    a.style.setProperty('--d', (n % 2) * .12 + 's'); tiles.append(a);
+  });
+
+  // Work page
+  const list = $('.videos');
+  if (list) {
+    const page = SITE.pages.find(p => p.id === new URLSearchParams(location.search).get('type')) || SITE.pages[0];
+    document.title = `${page.title} | ${SITE.name}`;
+    $('h1').textContent = page.title;
+    SITE.pages.forEach(p => { const a = make('a', { href: 'work.html?type=' + encodeURIComponent(p.id), textContent: p.title }); if (p === page) a.setAttribute('aria-current', 'page'); $('.kinds').append(a); });
+    const own = SITE.videos.filter(v => v.page === page.id);
+    if (own.length && own.every(v => v.vertical)) list.classList.add('tall');
+    if (!own.length) list.append(make('p', { className: 'empty', textContent: 'New work coming soon.' }));
+    own.forEach((v, n) => {
+      const b = make('button', { className: 'video reveal' + (v.vertical ? ' up' : ''), type: 'button', onclick: () => play(v) },
+        make('span', { className: 'tile' }, picture(v, n)),
+        make('span', { className: 'meta' }, make('span', { textContent: v.title }), make('span', { textContent: [v.role, v.year].filter(Boolean).join(', ') })));
+      b.setAttribute('aria-label', 'Play ' + v.title);
+      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); list.append(b);
+    });
+  }
+
+  // Player
+  const box = $('.player'), screen = $('.screen');
+  const play = v => {
+    const id = ytId(v.link);
+    if (id && local) return void window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener');
+    screen.replaceChildren(id
+      ? make('iframe', { title: v.title, allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` })
+      : make('p', { textContent: 'Paste a YouTube link for this video in videos.js' }));
+    box.classList.toggle('up', !!v.vertical);
+    $('.now').textContent = [v.title, v.role, v.year].filter(Boolean).join(', ');
+    document.documentElement.style.overflow = 'hidden';
+    box.showModal();
+  };
+  $('.close').onclick = () => box.close();
+  box.onclick = e => { if (e.target === box) box.close(); };
+  box.onclose = () => { screen.replaceChildren(); document.documentElement.style.overflow = ''; };
+
+  // Intro: muted loop, faded in only once it is really playing
+  const film = $('.film'), introId = ytId(SITE.intro);
+  if (film) {
+    const bar = $('.bar');
+    new IntersectionObserver(([e]) => bar.classList.toggle('show', e.intersectionRatio < .15), { threshold: [0, .15, .3] }).observe($('.intro'));
+    if (introId && !local && !calm) {
+      const spot = make('div'); film.append(spot);
+      window.onYouTubeIframeAPIReady = () => {
+        const player = new YT.Player(spot, {
+          videoId: introId, host: 'https://www.youtube-nocookie.com',
+          playerVars: { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: introId, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
+          events: {
+            onReady: e => { e.target.mute(); e.target.playVideo(); const f = e.target.getIframe(); f.tabIndex = -1; f.title = 'Intro video'; },
+            onStateChange: e => { if (e.data === 1) { film.classList.add('on'); sound.hidden = false; } }
+          }
+        });
+        const sound = $('.sound');
+        sound.onclick = () => {
+          const on = sound.getAttribute('aria-pressed') !== 'true';
+          on ? (player.unMute(), player.setVolume(100)) : player.mute();
+          sound.setAttribute('aria-pressed', on); sound.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+        };
+        new IntersectionObserver(([e]) => player.playVideo && (e.isIntersecting ? player.playVideo() : player.pauseVideo())).observe($('.intro'));
+      };
+      document.head.append(make('script', { src: 'https://www.youtube.com/iframe_api' }));
+    }
+  }
+
+  // Play the shared animation when things come into view
+  // Repeat the logo row so it can slide forever
+  const belt = $('.belt');
+  if (belt && !calm) for (let i = 0; i < 3; i++) { const copy = belt.firstElementChild.cloneNode(true); copy.setAttribute('aria-hidden', 'true'); belt.append(copy); }
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('.reveal,.line').forEach(e => { seen.observe(e); e.addEventListener('animationend', ev => { if (ev.target === e && e.classList.contains('reveal')) e.classList.add('done'); }); });
+  // The last items on a page can sit below that margin, so finish them at the bottom.
+  addEventListener('scroll', () => { if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) $$('.reveal:not(.in)').forEach(e => e.classList.add('in')); }, { passive: true });
+})();
