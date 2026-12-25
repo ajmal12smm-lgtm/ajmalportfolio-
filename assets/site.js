@@ -57,17 +57,31 @@
   $$('.about').forEach(e => e.textContent = SITE.about);
   $$('.social').forEach(e => Object.entries(SITE.links).forEach(([t, u]) => u && e.append(make('a', { href: u, textContent: t, target: '_blank', rel: 'noopener' }))));
 
-  // Client counter: climbs one at a time, slowing down as it gets close
+  // Client counter: one number every 2 seconds. The old digit leaves upward, the new one rises from below.
   $$('.count').forEach(e => {
     const end = SITE.clients, start = calm ? end : Math.min(SITE.clientsFrom ?? end, end);
-    const num = make('span', { className: 'num', textContent: start });
-    e.append('+ ', num, ' clients'); e.setAttribute('role', 'text'); e.setAttribute('aria-label', `More than ${end} clients`);
-    if (start === end) return;
-    const step = n => {
-      num.textContent = n; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick');
-      if (n < end) setTimeout(step, 1100 + 900 * ((n - start) / (end - start)) ** 2, n + 1);
+    const cell = d => make('span', { className: 'dig' }, make('i', { textContent: d }));
+    const num = make('span', { className: 'num' }, ...[...String(start)].map(cell));
+    e.append(make('span', { textContent: '+' }), num, make('span', { textContent: 'clients' }));
+    e.setAttribute('role', 'img'); e.setAttribute('aria-label', `More than ${end} clients`);
+    const roll = n => {
+      const next = [...String(n)];
+      while (num.children.length < next.length) num.prepend(cell(''));
+      next.forEach((d, i) => {
+        const box = num.children[i], old = box.lastElementChild;
+        if (old.textContent === d) return;
+        box.style.width = old.offsetWidth + 'px';
+        const now = make('i', { textContent: d, className: 'rise' });
+        old.className = 'leave'; box.append(now);
+        requestAnimationFrame(() => box.style.width = now.offsetWidth + 'px');
+        now.onanimationend = () => { old.remove(); now.className = ''; box.style.width = ''; };
+      });
     };
-    new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); setTimeout(step, 1600, start + 1); } }, { threshold: .4 }).observe(e);
+    if (start < end) new IntersectionObserver(([x], o) => {
+      if (!x.isIntersecting) return;
+      o.disconnect(); let n = start;
+      const timer = setInterval(() => { roll(++n); if (n >= end) clearInterval(timer); }, 2000);
+    }, { threshold: .4 }).observe(e);
   });
 
   // Home: one tile for each kind of work

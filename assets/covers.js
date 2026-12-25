@@ -1,4 +1,4 @@
-/* Moving covers for the home page. Each one is drawn in a 270 x 480 frame and loops without a visible restart. */
+/* Moving covers for the home page. Each one is drawn in a 480 x 270 frame and loops without a visible restart. */
 function motionCover(canvas, id, still) {
   const LIME = 'rgb(157,255,0)', INK = 'rgb(244,246,240)', DIM = 'rgb(92,95,89)', DARK = 'rgb(30,30,30)';
   const TAU = Math.PI * 2, c = canvas.getContext('2d');
@@ -9,51 +9,57 @@ function motionCover(canvas, id, still) {
   const tri = (x, y, s) => { c.beginPath(); c.moveTo(x - s * .5, y - s * .62); c.lineTo(x + s * .62, y); c.lineTo(x - s * .5, y + s * .62); c.closePath(); };
 
   const scenes = {
-    // A feed of tall frames, swiped one by one
+    // A row of tall frames, swiped one by one
     reels(t) {
-      const p = t / 1.9, k = Math.floor(p), move = ease(clamp((p - k) * 1.9 - .9)), pitch = 246;
-      for (let i = -2; i <= 2; i++) {
-        const y = 200 + (i - move) * pitch, near = clamp(1 - Math.abs(y - 200) / pitch), s = .84 + .16 * near;
-        c.save(); c.translate(135, y); c.scale(s, s);
-        box(-65, -115, 130, 230, 14);
+      const p = t / 1.9, k = Math.floor(p), move = ease(clamp((p - k) * 1.9 - .9)), pitch = 126;
+      for (let i = -3; i <= 4; i++) {
+        const x = 240 + (i - move) * pitch, near = clamp(1 - Math.abs(x - 240) / pitch), s = .8 + .2 * near;
+        c.save(); c.translate(x, 122); c.scale(s, s);
+        box(-53, -94, 106, 188, 12);
         c.globalAlpha = near; c.fillStyle = LIME; c.fill();
         c.globalAlpha = 1; line(near > .5 ? LIME : DIM, 3); c.stroke();
-        tri(2, 0, 34); c.fillStyle = near > .5 ? DARK : DIM; c.fill();
+        tri(2, 0, 30); c.fillStyle = near > .5 ? DARK : DIM; c.fill();
         c.restore();
       }
     },
     // A shape easing along its curve, leaving its in-between frames behind
     motion(t) {
-      const P = [[45, 305], [165, 305], [105, 85], [225, 85]];
+      const P = [[70, 176], [265, 176], [215, 48], [410, 48]];
       const at = u => [0, 1].map(a => (1 - u) ** 3 * P[0][a] + 3 * (1 - u) ** 2 * u * P[1][a] + 3 * (1 - u) * u * u * P[2][a] + u ** 3 * P[3][a]);
-      line(DIM, 1); for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(22, 85 + i * 44); c.lineTo(248, 85 + i * 44); c.stroke(); }
+      line(DIM, 1); for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(30, 48 + i * 32); c.lineTo(450, 48 + i * 32); c.stroke(); }
       line(INK, 1.5); c.beginPath(); c.moveTo(...P[0]); c.lineTo(...P[1]); c.moveTo(...P[3]); c.lineTo(...P[2]); c.stroke();
-      line(LIME, 7); c.beginPath(); c.moveTo(...P[0]); c.bezierCurveTo(...P[1], ...P[2], ...P[3]); c.stroke();
+      line(LIME, 6); c.beginPath(); c.moveTo(...P[0]); c.bezierCurveTo(...P[1], ...P[2], ...P[3]); c.stroke();
       c.fillStyle = INK; for (const [x, y] of P) c.fillRect(x - 5, y - 5, 10, 10);
       const go = q => { const x = ((q / 2.4) % 2 + 2) % 2; return ease(x < 1 ? clamp(x * 1.25) : clamp(1 - (x - 1) * 1.25)); };
       for (let i = 7; i >= 0; i--) {
         const u = go(t - i * .07), [x, y] = at(u);
         c.save(); c.translate(x, y); c.rotate(u * Math.PI); c.globalAlpha = i ? .4 - i * .045 : 1;
-        box(-25, -25, 50, 50, 6 + 19 * Math.sin(u * Math.PI));
+        box(-23, -23, 46, 46, 6 + 17 * Math.sin(u * Math.PI));
         if (i) { line(LIME, 2); c.stroke(); } else { c.fillStyle = INK; c.fill(); }
         c.restore();
       }
     },
-    // A product in the viewfinder, filling up while the camera holds focus
+    // A billboard whose slats turn over to show the next ad
     commercials(t) {
-      const w = t * TAU / 6, bottle = () => { c.beginPath(); c.moveTo(115, 92); c.lineTo(115, 138); c.bezierCurveTo(115, 162, 85, 168, 85, 200); c.lineTo(85, 312); c.quadraticCurveTo(85, 328, 101, 328); c.lineTo(169, 328); c.quadraticCurveTo(185, 328, 185, 312); c.lineTo(185, 200); c.bezierCurveTo(185, 168, 155, 162, 155, 138); c.lineTo(155, 92); c.closePath(); };
-      c.save(); bottle(); c.clip();
-      const level = 215 - 45 * Math.sin(w);
-      c.beginPath(); c.moveTo(70, 340); for (let x = 70; x <= 200; x += 4) c.lineTo(x, level + 5 * Math.sin(x / 15 + w * 3)); c.lineTo(200, 340); c.fillStyle = LIME; c.fill();
-      c.fillStyle = DARK; for (let i = 0; i < 6; i++) { const q = (t / 3 + i / 6) % 1, y = 325 - q * 150; if (y > level + 12) { c.beginPath(); c.arc(100 + (i * 37) % 72, y, 2 + i % 3, 0, TAU); c.fill(); } }
-      const sweep = ((t / 6) % 1) * 460 - 60; c.globalAlpha = .4; c.fillStyle = INK; c.beginPath(); c.moveTo(sweep, 80); c.lineTo(sweep + 24, 80); c.lineTo(sweep - 40, 340); c.lineTo(sweep - 64, 340); c.fill();
-      c.restore();
-      bottle(); line(INK, 4); c.stroke(); box(110, 72, 50, 20, 5); c.fillStyle = INK; c.fill();
-      const b = 6 * Math.sin(w * 2), L = 34 + b, T = 42 + b, X = 270 - L, Y = 358 - b, s = 26;
-      line(LIME, 4); c.beginPath();
-      for (const [x, y, dx, dy] of [[L, T, 1, 1], [X, T, -1, 1], [L, Y, 1, -1], [X, Y, -1, -1]]) { c.moveTo(x + dx * s, y); c.lineTo(x, y); c.lineTo(x, y + dy * s); }
-      c.stroke();
-      if (t % 1.5 < .9) { c.fillStyle = LIME; c.beginPath(); c.arc(X - 14, T + 15, 5, 0, TAU); c.fill(); }
+      const X = 110, Y = 48, w = 260, h = 118, N = 13, sw = w / N;
+      const ads = [
+        () => { c.fillStyle = LIME; c.fillRect(X, Y, w, h); c.fillStyle = DARK; tri(X + w / 2 + 3, Y + h / 2, 62); c.fill(); },
+        () => { c.fillStyle = INK; c.fillRect(X, Y, w, h); c.fillStyle = DARK; for (let i = 0; i < 4; i++) { c.save(); c.translate(X + w / 2, Y + h / 2); c.rotate(i * Math.PI / 4); box(-44, -7, 88, 14, 7); c.fill(); c.restore(); } },
+        () => { c.fillStyle = 'rgb(58,62,54)'; c.fillRect(X, Y, w, h); c.fillStyle = LIME; [28, 46, 64, 88].forEach((b, i) => { box(X + 66 + i * 34, Y + 104 - b, 26, b, 4); c.fill(); }); }
+      ];
+      const p = t / 2.8, k = Math.floor(p), q = (p - k) * 2.8;
+      line(DIM, 6); c.beginPath(); c.moveTo(X + 60, Y + h); c.lineTo(X + 60, 262); c.moveTo(X + w - 60, Y + h); c.lineTo(X + w - 60, 262); c.stroke();
+      for (let i = 0; i < N; i++) {
+        const turn = ease(clamp((q - 1.5 - i * .045) / .7)), face = turn < .5 ? k : k + 1, sx = Math.abs(Math.cos(turn * Math.PI)), cx = X + (i + .5) * sw;
+        if (sx < .02) continue;
+        c.save(); c.translate(cx, 0); c.scale(sx, 1); c.translate(-cx, 0);
+        c.beginPath(); c.rect(cx - sw / 2, Y, sw + .4, h); c.clip(); ads[((face % 3) + 3) % 3](); c.globalAlpha = .55 * (1 - sx); c.fillStyle = DARK; c.fillRect(X, Y, w, h); c.restore();
+      }
+      box(X - 5, Y - 5, w + 10, h + 10, 6); line(INK, 4); c.stroke();
+      for (const x of [X + 45, X + w / 2, X + w - 45]) {
+        c.globalAlpha = .1 + .05 * Math.sin(t * TAU / 2.8 + x); c.fillStyle = LIME; c.beginPath(); c.moveTo(x - 7, 26); c.lineTo(x + 7, 26); c.lineTo(x + 46, Y + h); c.lineTo(x - 46, Y + h); c.fill(); c.globalAlpha = 1;
+        line(INK, 3); c.beginPath(); c.moveTo(x, Y - 6); c.lineTo(x, 24); c.stroke(); box(x - 12, 18, 24, 9, 4); c.fillStyle = LIME; c.fill();
+      }
     },
     // A turning wireframe ring
     '3d'(t) {
@@ -62,7 +68,7 @@ function motionCover(canvas, id, still) {
         const u = i / U * TAU + a, v = j / V * TAU - a * 2, r = 74 + 34 * Math.cos(v);
         const x = r * Math.cos(u), y0 = r * Math.sin(u), z0 = 34 * Math.sin(v);
         const y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt), z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt), f = 420 / (420 - z);
-        const q = .5; pts.push([135 + (x * Math.cos(q) - y * Math.sin(q)) * f, 205 + (x * Math.sin(q) + y * Math.cos(q)) * f, z]);
+        const q = .5; pts.push([240 + (x * Math.cos(q) - y * Math.sin(q)) * f, 122 + (x * Math.sin(q) + y * Math.cos(q)) * f, z]);
       }
       const seg = [];
       for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const p = pts[i * V + j]; for (const q of [pts[((i + 1) % U) * V + j], pts[i * V + (j + 1) % V]]) seg.push([p, q, (p[2] + q[2]) / 2]); }
@@ -73,22 +79,21 @@ function motionCover(canvas, id, still) {
     // A player on top, its editing timeline running underneath
     youtube(t) {
       const D = 8, p = (t % D) / D;
-      box(28, 74, 214, 122, 12); line(INK, 3.5); c.stroke();
-      const s = 1 + .06 * Math.sin(t * TAU / 2); tri(134, 128, 44 * s); c.fillStyle = LIME; c.fill();
-      line(DIM, 5); c.beginPath(); c.moveTo(44, 178); c.lineTo(226, 178); c.stroke();
-      line(LIME, 5); c.beginPath(); c.moveTo(44, 178); c.lineTo(44 + 182 * p, 178); c.stroke();
-      c.save(); box(0, 215, 270, 130, 0); c.clip();
+      box(152, 18, 176, 100, 10); line(INK, 3); c.stroke();
+      const s = 1 + .06 * Math.sin(t * TAU / 2); tri(239, 60, 36 * s); c.fillStyle = LIME; c.fill();
+      line(DIM, 4); c.beginPath(); c.moveTo(166, 103); c.lineTo(314, 103); c.stroke();
+      line(LIME, 4); c.beginPath(); c.moveTo(166, 103); c.lineTo(166 + 148 * p, 103); c.stroke();
       const W = 360, off = p * W, rows = [[[0, 90, 1], [98, 52, 0], [158, 120, 1], [286, 66, 0]], [[20, 70, 0], [98, 140, 1], [246, 50, 0], [304, 68, 1]]];
-      rows.forEach((row, r) => { for (const [x, w, on] of row) for (const k of [-1, 0, 1]) { box(x - off + k * W + 135, 222 + r * 38, w, 30, 5); if (on) { c.fillStyle = r ? INK : LIME; c.fill(); } else { line(DIM, 2); c.stroke(); } } });
+      rows.forEach((row, r) => { for (const [x, w, on] of row) for (const k of [-1, 0, 1, 2]) { box(x - off + k * W + 60, 134 + r * 29, w, 23, 5); if (on) { c.fillStyle = r ? INK : LIME; c.fill(); } else { line(DIM, 2); c.stroke(); } } });
       line(DIM, 3); c.beginPath();
-      for (let i = -30; i < 90; i++) { const x = i * 8 - off + 135, n = ((i % 45) + 45) % 45, h = 4 + 12 * Math.abs(Math.sin(n * TAU / 45 * 4) * Math.cos(n * TAU / 45 * 7)); if (x > -5 && x < 275) { c.moveTo(x, 320 - h); c.lineTo(x, 320 + h); } }
-      c.stroke(); c.restore();
-      line(INK, 2.5); c.beginPath(); c.moveTo(135, 212); c.lineTo(135, 342); c.stroke(); c.fillStyle = INK; c.beginPath(); c.moveTo(127, 206); c.lineTo(143, 206); c.lineTo(135, 217); c.fill();
+      for (let i = -10; i < 110; i++) { const x = i * 8 - off, n = i % 45, h = 2 + 6 * Math.abs(Math.sin(n * TAU / 45 * 4) * Math.cos(n * TAU / 45 * 7)); if (x > -5 && x < 485) { c.moveTo(x, 196 - h); c.lineTo(x, 196 + h); } }
+      c.stroke();
+      line(INK, 2.5); c.beginPath(); c.moveTo(240, 128); c.lineTo(240, 207); c.stroke(); c.fillStyle = INK; c.beginPath(); c.moveTo(232, 123); c.lineTo(248, 123); c.lineTo(240, 134); c.fill();
     },
     // Any other page: the site's own line, drifting
     other(t) {
       const w = t * TAU / 8; line(LIME, 16); c.beginPath();
-      for (let x = -200; x <= 470; x += 6) c.lineTo(x, 210 + 70 * Math.sin(x / 85 + w) + 20 * Math.sin(x / 40 - w));
+      for (let x = -200; x <= 680; x += 6) c.lineTo(x, 120 + 50 * Math.sin(x / 85 + w) + 20 * Math.sin(x / 40 - w));
       c.stroke();
     }
   };
@@ -96,9 +101,9 @@ function motionCover(canvas, id, still) {
   let W = 0, H = 0, on = false, raf = 0;
   const paint = t => {
     if (!W) return;
-    const s = Math.min(W / 270, H / 440);
+    const s = Math.min(W / 480, H / 270);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-    c.setTransform(s, 0, 0, s, (W - 270 * s) / 2, 0); c.globalAlpha = 1;
+    c.setTransform(s, 0, 0, s, (W - 480 * s) / 2, (H - 270 * s) / 2); c.globalAlpha = 1;
     c.save(); draw(t); c.restore();
   };
   const loop = ms => { paint(ms / 1000); raf = on ? requestAnimationFrame(loop) : 0; };
