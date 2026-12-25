@@ -62,14 +62,19 @@
     $('h1').textContent = page.title;
     SITE.pages.forEach(p => { const a = make('a', { href: 'work.html?type=' + encodeURIComponent(p.id), textContent: p.title }); if (p === page) a.setAttribute('aria-current', 'page'); $('.kinds').append(a); });
     const own = SITE.videos.filter(v => v.page === page.id);
-    if (own.length && own.every(v => v.vertical)) list.classList.add('tall');
     if (!own.length) list.append(make('p', { className: 'empty', textContent: 'New work coming soon.' }));
+    // Tall and wide videos each get their own grid, so mixed pages stay tidy.
+    const wide = list.cloneNode(); list.classList.add('tall'); list.after(wide);
+    const count = own.filter(v => v.vertical).length;
+    list.style.setProperty('--cols', Math.min(4, Math.max(3, count)));
+    if (own.length && !count) list.remove();
+    if (count === own.length) wide.remove();
     own.forEach((v, n) => {
       const b = make('button', { className: 'video reveal' + (v.vertical ? ' up' : ''), type: 'button', onclick: () => play(v) },
         make('span', { className: 'tile' }, picture(v, n)),
         make('span', { className: 'meta' }, make('span', { textContent: v.title }), make('span', { textContent: [v.role, v.year].filter(Boolean).join(', ') })));
       b.setAttribute('aria-label', 'Play ' + v.title);
-      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); list.append(b);
+      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); (v.vertical ? list : wide).append(b);
     });
   }
 

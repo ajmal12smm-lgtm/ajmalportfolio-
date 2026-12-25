@@ -6,6 +6,7 @@
     ADD A PAGE:      add a line to "pages", then use its id as the "page" of a video.
 
     Shorts and reels: add  vertical: true  to show them as tall videos.
+    You can also add  year: 2026  to any video if you want the year shown.
     Videos can be Public or Unlisted on YouTube, but not Private.
 */
 
@@ -37,20 +38,22 @@ const SITE = {
   ],
 
   videos: [
-    { page: "reels", title: "Reel one",   role: "Edit", year: 2026, link: "https://youtu.be/QDnsE2zlbak", vertical: true },
-    { page: "reels", title: "Reel two",   role: "Edit", year: 2026, link: "", vertical: true },
-    { page: "reels", title: "Reel three", role: "Edit", year: 2025, link: "", vertical: true },
+    { page: "reels", title: "Reel 1", role: "Edit", link: "https://youtu.be/wh79ANcx4XE", vertical: true },
+    { page: "reels", title: "Reel 2", role: "Edit", link: "https://youtu.be/QDnsE2zlbak" },
+    { page: "reels", title: "Reel 3", role: "Edit", link: "https://youtu.be/Iu5Y6IBNG-w" },
+    { page: "reels", title: "Reel 4", role: "Edit", link: "https://youtu.be/NLD4d7txaXI" },
+    { page: "reels", title: "Reel 5", role: "Edit", link: "https://youtu.be/rnk8sttgXmo" },
+    { page: "reels", title: "Reel 6", role: "Edit", link: "https://youtu.be/eiBoCP19mqo" },
+    { page: "reels", title: "Reel 7", role: "Edit, color grade", link: "https://youtu.be/Ht_ocWnAfNk", vertical: true },
+    { page: "reels", title: "Reel 8", role: "Edit", link: "https://youtu.be/CCuZdbN7sUs", vertical: true },
 
-    { page: "motion", title: "Motion piece one", role: "Animation", year: 2026, link: "" },
-    { page: "motion", title: "Motion piece two", role: "Animation", year: 2025, link: "" },
+    { page: "motion", title: "Motion design 1", role: "Animation", link: "https://youtu.be/spvJluWMs-0", vertical: true },
+    { page: "motion", title: "Motion design 2", role: "Animation", link: "https://youtu.be/MATcfEkKXFw", vertical: true },
+    { page: "motion", title: "Motion design 3", role: "Animation", link: "https://youtu.be/ecShBVddr4k", vertical: true },
 
-    { page: "commercials", title: "Commercial one", role: "Edit, grade", year: 2026, link: "" },
-    { page: "commercials", title: "Commercial two", role: "Edit",        year: 2025, link: "" },
-
-    { page: "3d", title: "3D piece one", role: "Modelling, render", year: 2026, link: "" },
-    { page: "3d", title: "3D piece two", role: "Animation",         year: 2025, link: "" },
-
-    { page: "youtube", title: "YouTube video one", role: "Edit, sound", year: 2026, link: "" },
-    { page: "youtube", title: "YouTube video two", role: "Edit",        year: 2025, link: "" },
+    // Copy one of these, remove the two slashes, and paste your link:
+    // { page: "commercials", title: "Title here", role: "Edit", link: "" },
+    // { page: "3d", title: "Title here", role: "Modelling, render", link: "" },
+    // { page: "youtube", title: "Title here", role: "Edit", link: "" },
   ],
 };
