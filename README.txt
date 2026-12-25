@@ -17,7 +17,8 @@ ADD OR REMOVE A VIDEO LATER
 2. Add or delete a line, then commit. The site updates by itself.
 
 GOOD TO KNOW
-1. YouTube videos do not play inside a page opened straight from your computer.
+1. YouTube and Instagram videos do not play inside a page opened straight from your computer.
    They play normally once the site is on GitHub.
 2. On YouTube, keep "Allow embedding" on, and set videos to Public or Unlisted.
-3. The brand logos are white SVG files in assets/logos.
+3. Instagram reels need a cover picture in assets/covers. See the top of videos.js.
+4. The brand logos are white SVG files in assets/logos.

@@ -11,6 +11,9 @@
     return m ? m[1] : '';
   };
 
+  // Accepts any Instagram reel or post link.
+  const igId = s => ((s || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reels?|p|tv)\/([\w-]+)/) || [])[1] || '';
+
   // Stand-in artwork, shown until a video has a link.
   const curves = [
     'M-40 420C180 410 250 330 330 230S520 90 860 60', 'M-40 90C200 60 260 380 440 360S600 90 860 130',
@@ -23,6 +26,10 @@
   };
   const picture = (v, n) => {
     const pic = make('span', { className: 'pic' }), id = v && ytId(v.link);
+    if (v && v.cover) {
+      const own = make('img', { alt: '', loading: 'lazy', decoding: 'async', src: v.cover });
+      own.onerror = () => own.replaceWith(art(n)); pic.append(own); return pic;
+    }
     if (!id) { pic.append(art(n)); return pic; }
     const base = `https://i.ytimg.com/vi/${id}/`;
     // YouTube answers a missing size with a tiny grey picture, so check the width too.
@@ -49,7 +56,7 @@
   const tiles = $('.tiles');
   if (tiles) SITE.pages.forEach((p, n) => {
     const own = SITE.videos.filter(v => v.page === p.id);
-    const lead = own.find(v => ytId(v.link) && !v.vertical) || own.find(v => ytId(v.link));
+    const lead = own.find(v => (v.cover || ytId(v.link)) && !v.vertical) || own.find(v => v.cover || ytId(v.link));
     const a = make('a', { className: 'tile reveal', href: 'work.html?type=' + encodeURIComponent(p.id) }, picture(lead, n), make('b', { textContent: p.title }));
     a.style.setProperty('--d', (n % 2) * .12 + 's'); tiles.append(a);
   });
@@ -64,33 +71,48 @@
     const own = SITE.videos.filter(v => v.page === page.id);
     if (!own.length) list.append(make('p', { className: 'empty', textContent: 'New work coming soon.' }));
     // Tall and wide videos each get their own grid, so mixed pages stay tidy.
-    const wide = list.cloneNode(); list.classList.add('tall'); list.after(wide);
-    const count = own.filter(v => v.vertical).length;
-    list.style.setProperty('--cols', Math.min(4, Math.max(3, count)));
-    if (own.length && !count) list.remove();
-    if (count === own.length) wide.remove();
+    const wide = list.cloneNode(), tall = list, count = own.filter(v => v.vertical).length, rest = own.length - count;
+    tall.classList.add('tall');
+    tall.style.setProperty('--cols', count < 4 ? 3 : count < 6 ? count : count % 3 ? 4 : 3);
+    wide.style.setProperty('--cols', rest === 3 ? 3 : 2);
+    if (count && rest) count > 2 ? tall.after(wide) : tall.before(wide);
+    else if (rest) tall.replaceWith(wide);
     own.forEach((v, n) => {
       const b = make('button', { className: 'video reveal' + (v.vertical ? ' up' : ''), type: 'button', onclick: () => play(v) },
         make('span', { className: 'tile' }, picture(v, n)),
         make('span', { className: 'meta' }, make('span', { textContent: v.title }), make('span', { textContent: [v.role, v.year].filter(Boolean).join(', ') })));
       b.setAttribute('aria-label', 'Play ' + v.title);
-      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); (v.vertical ? list : wide).append(b);
+      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); (v.vertical ? tall : wide).append(b);
     });
   }
 
   // Player
   const box = $('.player'), screen = $('.screen');
   const play = v => {
-    const id = ytId(v.link);
+    const id = ytId(v.link), ig = igId(v.link);
     if (id && local) return void window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener');
-    screen.replaceChildren(id
+    if (ig && local) return void window.open(`https://www.instagram.com/reel/${ig}/`, '_blank', 'noopener');
+    box.classList.toggle('insta', !!ig); screen.style.width = screen.style.height = '';
+    screen.replaceChildren(ig
+      ? make('iframe', { title: v.title, allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullscreen: true, src: `https://www.instagram.com/reel/${ig}/embed/` })
+      : id
       ? make('iframe', { title: v.title, allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` })
-      : make('p', { textContent: 'Paste a YouTube link for this video in videos.js' }));
+      : make('p', { textContent: 'Paste a YouTube or Instagram link for this video in videos.js' }));
     box.classList.toggle('up', !!v.vertical);
     $('.now').textContent = [v.title, v.role, v.year].filter(Boolean).join(', ');
     document.documentElement.style.overflow = 'hidden';
     box.showModal();
   };
+  // Instagram reports how tall its card is. Fit the window to it, narrower if it would not fit on screen.
+  addEventListener('message', e => {
+    if (e.origin !== 'https://www.instagram.com' || !box.classList.contains('insta')) return;
+    let m = e.data; try { if (typeof m === 'string') m = JSON.parse(m); } catch { return; }
+    const h = m && m.type === 'MEASURE' && m.details && +m.details.height;
+    if (!h) return;
+    const room = innerHeight - 130, w = screen.clientWidth;
+    if (h > room && w > 330) screen.style.width = Math.max(326, Math.floor(w - (h - room) / 1.25)) + 'px';
+    screen.style.height = Math.min(h, room) + 'px';
+  });
   $('.close').onclick = () => box.close();
   box.onclick = e => { if (e.target === box) box.close(); };
   box.onclose = () => { screen.replaceChildren(); document.documentElement.style.overflow = ''; };
