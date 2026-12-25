@@ -10,10 +10,10 @@
 */
 
 const SITE = {
-  name:  "Your Name",
+  name:  "Ajmal Ali",
   about: "Video editor and 3D artist.",
-  email: "you@example.com",
-  phone: "+00 000 0000000",
+  email: "ajmal12smm@gmail.com",
+  phone: "+92 335 9043581",
 
   // Your CV. Put the PDF next to index.html with this exact name.
   // Leave it empty ("") to hide the Download CV button.
