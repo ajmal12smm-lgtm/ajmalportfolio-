@@ -26,9 +26,15 @@
   };
   const picture = (v, n) => {
     const pic = make('span', { className: 'pic' }), id = v && ytId(v.link);
+    // Wide videos sit whole inside the tall frame, over a soft blurred copy of themselves.
+    const frame = img => {
+      if (v.vertical) return;
+      pic.classList.add('wide');
+      const back = make('img', { alt: '', className: 'back', src: img.src }); pic.prepend(back);
+    };
     if (v && v.cover) {
       const own = make('img', { alt: '', loading: 'lazy', decoding: 'async', src: v.cover });
-      own.onerror = () => own.replaceWith(art(n)); pic.append(own); return pic;
+      own.onerror = () => own.replaceWith(art(n)); own.onload = () => { own.onload = null; frame(own); }; pic.append(own); return pic;
     }
     if (!id) { pic.append(art(n)); return pic; }
     const base = `https://i.ytimg.com/vi/${id}/`;
@@ -37,7 +43,7 @@
     const img = make('img', { alt: '', loading: 'lazy', decoding: 'async' });
     let i = 0;
     const next = () => { if (++i < tries.length) img.src = base + tries[i]; else img.replaceWith(art(n)); };
-    img.onerror = next; img.onload = () => { if (img.naturalWidth <= 120) next(); };
+    img.onerror = next; img.onload = () => { if (img.naturalWidth <= 120) next(); else { img.onload = null; img.classList.add('yt'); frame(img); } };
     img.src = base + tries[0]; pic.append(img);
     return pic;
   };
@@ -50,15 +56,27 @@
   $$('.cv').forEach(e => { if (!SITE.cv) return e.remove(); e.href = SITE.cv; });
   $$('.about').forEach(e => e.textContent = SITE.about);
   $$('.social').forEach(e => Object.entries(SITE.links).forEach(([t, u]) => u && e.append(make('a', { href: u, textContent: t, target: '_blank', rel: 'noopener' }))));
-  $$('.count').forEach(e => e.textContent = `+ ${SITE.clients} clients`);
+
+  // Client counter: climbs one at a time, slowing down as it gets close
+  $$('.count').forEach(e => {
+    const end = SITE.clients, start = calm ? end : Math.min(SITE.clientsFrom ?? end, end);
+    const num = make('span', { className: 'num', textContent: start });
+    e.append('+ ', num, ' clients'); e.setAttribute('role', 'text'); e.setAttribute('aria-label', `More than ${end} clients`);
+    if (start === end) return;
+    const step = n => {
+      num.textContent = n; num.classList.remove('tick'); void num.offsetWidth; num.classList.add('tick');
+      if (n < end) setTimeout(step, 1100 + 900 * ((n - start) / (end - start)) ** 2, n + 1);
+    };
+    new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); setTimeout(step, 1600, start + 1); } }, { threshold: .4 }).observe(e);
+  });
 
   // Home: one tile for each kind of work
   const tiles = $('.tiles');
   if (tiles) SITE.pages.forEach((p, n) => {
-    const own = SITE.videos.filter(v => v.page === p.id);
-    const lead = own.find(v => (v.cover || ytId(v.link)) && !v.vertical) || own.find(v => v.cover || ytId(v.link));
-    const a = make('a', { className: 'tile reveal', href: 'work.html?type=' + encodeURIComponent(p.id) }, picture(lead, n), make('b', { textContent: p.title }));
-    a.style.setProperty('--d', (n % 2) * .12 + 's'); tiles.append(a);
+    const canvas = make('canvas', { className: 'pic' }); canvas.setAttribute('aria-hidden', 'true');
+    const a = make('a', { className: 'tile reveal', href: 'work.html?type=' + encodeURIComponent(p.id) }, canvas, make('b', { textContent: p.title }));
+    motionCover(canvas, p.id, calm);
+    a.style.setProperty('--d', n * .1 + 's'); tiles.append(a);
   });
 
   // Work page
@@ -70,19 +88,15 @@
     SITE.pages.forEach(p => { const a = make('a', { href: 'work.html?type=' + encodeURIComponent(p.id), textContent: p.title }); if (p === page) a.setAttribute('aria-current', 'page'); $('.kinds').append(a); });
     const own = SITE.videos.filter(v => v.page === page.id);
     if (!own.length) list.append(make('p', { className: 'empty', textContent: 'New work coming soon.' }));
-    // Tall and wide videos each get their own grid, so mixed pages stay tidy.
-    const wide = list.cloneNode(), tall = list, count = own.filter(v => v.vertical).length, rest = own.length - count;
-    tall.classList.add('tall');
-    tall.style.setProperty('--cols', count < 4 ? 3 : count < 6 ? count : count % 3 ? 4 : 3);
-    wide.style.setProperty('--cols', rest === 3 ? 3 : 2);
-    if (count && rest) count > 2 ? tall.after(wide) : tall.before(wide);
-    else if (rest) tall.replaceWith(wide);
-    own.forEach((v, n) => {
-      const b = make('button', { className: 'video reveal' + (v.vertical ? ' up' : ''), type: 'button', onclick: () => play(v) },
+    const total = own.length;
+    list.style.setProperty('--cols', total < 4 ? 3 : total < 6 ? total : total % 4 && total % 3 === 0 ? 3 : 4);
+    own.forEach((item, n) => {
+      const v = { ...item, title: `${page.label || page.title} ${n + 1}` };
+      const b = make('button', { className: 'video reveal', type: 'button', onclick: () => play(v) },
         make('span', { className: 'tile' }, picture(v, n)),
         make('span', { className: 'meta' }, make('span', { textContent: v.title }), make('span', { textContent: [v.role, v.year].filter(Boolean).join(', ') })));
       b.setAttribute('aria-label', 'Play ' + v.title);
-      b.style.setProperty('--d', (n % (v.vertical ? 4 : 2)) * .12 + 's'); (v.vertical ? tall : wide).append(b);
+      b.style.setProperty('--d', (n % 4) * .1 + 's'); list.append(b);
     });
   }
 
@@ -121,7 +135,7 @@
   const film = $('.film'), introId = ytId(SITE.intro);
   if (film) {
     const bar = $('.bar');
-    new IntersectionObserver(([e]) => bar.classList.toggle('show', e.intersectionRatio < .15), { threshold: [0, .15, .3] }).observe($('.intro'));
+    new IntersectionObserver(([e]) => bar.classList.toggle('clear', e.intersectionRatio > .12), { threshold: [0, .12, .3] }).observe($('.intro'));
     if (introId && !local && !calm) {
       const spot = make('div'); film.append(spot);
       window.onYouTubeIframeAPIReady = () => {
