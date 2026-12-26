@@ -99,7 +99,9 @@ function motionCover(canvas, id, still) {
     }
   };
   const draw = scenes[id] || scenes.other;
-  let W = 0, H = 0, on = false, raf = 0;
+  // Each cover rests on a good still frame and only moves while it is hovered.
+  let W = 0, H = 0, on = false, raf = 0, last = 0, speed = 0;
+  let time = { reels: .5, motion: 1.15, commercials: .5, youtube: 3 }[id] || 1;
   const paint = t => {
     if (!W) return;
     const s = Math.min(W / 480, H / 270);
@@ -110,11 +112,25 @@ function motionCover(canvas, id, still) {
     c.globalAlpha = .15 + .04 * Math.sin(t * TAU / 6); c.fillStyle = g; c.fillRect(-60, -60, 600, 390); c.globalAlpha = 1;
     c.save(); draw(t); c.restore();
   };
-  const loop = ms => { paint(ms / 1000); raf = on ? requestAnimationFrame(loop) : 0; };
+  const loop = ms => {
+    const dt = Math.min((ms - last) / 1000, .05); last = ms;
+    speed += ((on ? 1 : 0) - speed) * Math.min(1, dt * 7);          // eases in and out, never snaps
+    time += dt * speed; paint(time);
+    if (on || speed > .01) raf = requestAnimationFrame(loop); else raf = speed = 0;
+  };
+  const play = go => { on = go; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   new ResizeObserver(() => {
     const d = Math.min(devicePixelRatio || 1, 2);
     W = canvas.width = Math.round(canvas.clientWidth * d); H = canvas.height = Math.round(canvas.clientHeight * d);
-    paint(still ? 1 : performance.now() / 1000);
+    paint(time);
   }).observe(canvas);
-  if (!still) new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(loop); }).observe(canvas);
+  if (still) return;
+  const tile = canvas.closest('.tile') || canvas;
+  tile.addEventListener('focus', () => play(tile.matches(':focus-visible'))); tile.addEventListener('blur', () => play(false));
+  if (matchMedia('(hover: hover)').matches) {
+    tile.addEventListener('pointerenter', () => play(true)); tile.addEventListener('pointerleave', () => play(false));
+  } else {
+    // Phones have no hover, so a cover moves while it is in the middle of the screen
+    new IntersectionObserver(([e]) => play(e.isIntersecting), { rootMargin: '-38% 0px -38% 0px' }).observe(tile);
+  }
 }
