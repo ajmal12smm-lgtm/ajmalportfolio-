@@ -81,38 +81,8 @@
   $$('.about').forEach(e => e.textContent = SITE.about);
   $$('.social').forEach(e => Object.entries(SITE.links).forEach(([t, u]) => u && e.append(make('a', { href: u, textContent: t, target: '_blank', rel: 'noopener' }))));
 
-  // Client counter: one number every 4 seconds, and it keeps going for as long as the page is open.
-  // To make it stop at your real number, add  clientsStop: true,  under clients in videos.js.
-  // The old digit leaves upward, the new one rises from below.
-  $$('.count').forEach(e => {
-    const end = SITE.clients, start = calm ? end : Math.min(SITE.clientsFrom ?? end, end);
-    const cell = d => make('span', { className: 'dig' }, make('i', { textContent: d }));
-    const num = make('span', { className: 'num' }, ...[...String(start)].map(cell));
-    e.append(make('span', { textContent: '+' }), num, make('span', { textContent: 'clients' }));
-    e.setAttribute('role', 'img'); e.setAttribute('aria-label', `More than ${end} clients`);
-    const roll = n => {
-      const next = [...String(n)];
-      while (num.children.length < next.length) num.prepend(cell(''));
-      next.forEach((d, i) => {
-        const box = num.children[i], old = box.lastElementChild;
-        if (old.textContent === d) return;
-        box.style.width = old.offsetWidth + 'px';
-        const now = make('i', { textContent: d, className: 'rise' });
-        old.className = 'leave'; box.append(now);
-        requestAnimationFrame(() => box.style.width = now.offsetWidth + 'px');
-        now.onanimationend = () => { old.remove(); now.className = ''; box.style.width = ''; };
-      });
-    };
-    if (!calm) new IntersectionObserver(([x], o) => {
-      if (!x.isIntersecting) return;
-      o.disconnect(); let n = start;
-      const timer = setInterval(() => {
-        if (document.hidden) return;
-        if (SITE.clientsStop && n >= end) return clearInterval(timer);
-        roll(++n);
-      }, 4000);
-    }, { threshold: .4 }).observe(e);
-  });
+  // Client number, from videos.js
+  $$('.count').forEach(e => e.append(make('span', { textContent: '+' }), make('span', { textContent: SITE.clients }), make('span', { textContent: 'clients' })));
 
   // Home: one tile for each kind of work
   const tiles = $('.tiles');

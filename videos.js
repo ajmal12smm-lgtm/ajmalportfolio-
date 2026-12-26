@@ -34,8 +34,7 @@ const SITE = {
   // Your intro video, as a YouTube link. It plays silently and loops.
   intro: "",
 
-  // The client counter climbs slowly from the first number to the second.
-  clientsFrom: 112,
+  // The number of clients shown on the home page.
   clients: 128,
 
   // One page for each kind of work, in the order they show on the site.
