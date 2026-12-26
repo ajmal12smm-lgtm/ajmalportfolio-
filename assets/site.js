@@ -57,13 +57,33 @@
   // Shared text
   document.title = SITE.name;
   $$('.name').forEach(e => e.textContent = SITE.name);
-  $$('.mail').forEach(e => { e.textContent = SITE.email; e.href = 'mailto:' + SITE.email; });
-  $$('.phone').forEach(e => { if (!SITE.phone) return e.remove(); e.textContent = SITE.phone; e.href = 'tel:' + SITE.phone.replace(/[^\d+]/g, ''); });
+  // Contact buttons: the number opens a WhatsApp chat, the email opens a new Gmail message
+  const button = (a, href, icon, label, value) => {
+    a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+    a.append(make('span', {}, make('small', { textContent: label }), value));
+  };
+  const hasMouse = matchMedia('(hover: hover)').matches;
+  $$('.mail').forEach(a => {
+    if (!SITE.email) return a.remove();
+    // On phones the normal mail link opens the Gmail app itself
+    const to = hasMouse ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(SITE.email) : 'mailto:' + SITE.email;
+    button(a, to, '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7.5l8 6 8-6"/>', 'Gmail', SITE.email);
+    if (!hasMouse) a.removeAttribute('target');
+  });
+  $$('.phone').forEach(a => {
+    if (!SITE.phone) return a.remove();
+    button(a, 'https://wa.me/' + SITE.phone.replace(/\D/g, ''), '<path d="M4 20l1.3-4A8 8 0 1 1 8.3 19z"/><path d="M8.5 11h7M8.5 14h4.5"/>', 'WhatsApp', SITE.phone);
+    a.parentElement.prepend(a);
+  });
+  $$('.reach').forEach(r => r.before(make('h2', { className: 'reveal', textContent: 'Contact me' })));
   $$('.cv').forEach(e => { if (!SITE.cv) return e.remove(); e.href = SITE.cv; });
   $$('.about').forEach(e => e.textContent = SITE.about);
   $$('.social').forEach(e => Object.entries(SITE.links).forEach(([t, u]) => u && e.append(make('a', { href: u, textContent: t, target: '_blank', rel: 'noopener' }))));
 
-  // Client counter: one number every 2 seconds. The old digit leaves upward, the new one rises from below.
+  // Client counter: one number every 4 seconds, and it keeps going for as long as the page is open.
+  // To make it stop at your real number, add  clientsStop: true,  under clients in videos.js.
+  // The old digit leaves upward, the new one rises from below.
   $$('.count').forEach(e => {
     const end = SITE.clients, start = calm ? end : Math.min(SITE.clientsFrom ?? end, end);
     const cell = d => make('span', { className: 'dig' }, make('i', { textContent: d }));
@@ -83,10 +103,14 @@
         now.onanimationend = () => { old.remove(); now.className = ''; box.style.width = ''; };
       });
     };
-    if (start < end) new IntersectionObserver(([x], o) => {
+    if (!calm) new IntersectionObserver(([x], o) => {
       if (!x.isIntersecting) return;
       o.disconnect(); let n = start;
-      const timer = setInterval(() => { roll(++n); if (n >= end) clearInterval(timer); }, 2000);
+      const timer = setInterval(() => {
+        if (document.hidden) return;
+        if (SITE.clientsStop && n >= end) return clearInterval(timer);
+        roll(++n);
+      }, 4000);
     }, { threshold: .4 }).observe(e);
   });
 
@@ -98,6 +122,42 @@
     motionCover(canvas, p.id, calm);
     a.style.setProperty('--d', n * .1 + 's'); tiles.append(a);
   });
+
+  // Hover preview: plays silently inside the tile, no click needed.
+  // YouTube links work by themselves. Any video can also have its own short clip:  preview: "assets/previews/name.mp4"
+  const hoverPlay = (button, v) => {
+    const id = ytId(v.link), tile = $('.tile', button);
+    if (calm || !matchMedia('(hover: hover)').matches || !(v.preview || (id && !local))) return;
+    let wait = 0, live = null, tidy = null;
+    const stop = () => { clearTimeout(wait); if (tidy) tidy(); if (live) live.remove(); live = tidy = null; };
+    const start = () => {
+      stop();
+      const cls = 'preview' + (v.vertical ? '' : ' flat');
+      if (v.preview) {
+        live = make('video', { className: cls, src: v.preview, muted: true, loop: true, playsInline: true, autoplay: true });
+        const me = live; me.onplaying = () => me.classList.add('on'); tile.append(me); me.play().catch(() => {});
+        return;
+      }
+      const host = 'https://www.youtube-nocookie.com';
+      const me = live = make('iframe', { className: cls, title: '', tabIndex: -1, allow: 'autoplay; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin',
+        src: `${host}/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` });
+      me.setAttribute('aria-hidden', 'true');
+      // Stay on the thumbnail until YouTube says the video is really playing
+      const hear = e => {
+        if (e.source !== me.contentWindow || e.origin !== host) return;
+        let m = e.data; try { if (typeof m === 'string') m = JSON.parse(m); } catch { return; }
+        if (m && ((m.event === 'onStateChange' && m.info === 1) || (m.info && m.info.playerState === 1))) me.classList.add('on');
+      };
+      addEventListener('message', hear);
+      const ask = setInterval(() => me.contentWindow && me.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', host), 250);
+      const late = setTimeout(() => me.classList.add('on'), 4000);
+      tidy = () => { removeEventListener('message', hear); clearInterval(ask); clearTimeout(late); };
+      tile.append(me);
+    };
+    button.addEventListener('pointerenter', () => { clearTimeout(wait); wait = setTimeout(start, 250); });
+    button.addEventListener('pointerleave', stop);
+    button.addEventListener('click', stop);
+  };
 
   // Work page
   const list = $('.videos');
@@ -116,7 +176,7 @@
         make('span', { className: 'tile' }, picture(v, n)),
         make('span', { className: 'meta' }, make('span', { textContent: v.title }), make('span', { textContent: [v.role, v.year].filter(Boolean).join(', ') })));
       b.setAttribute('aria-label', 'Play ' + v.title);
-      b.style.setProperty('--d', (n % 4) * .1 + 's'); list.append(b);
+      b.style.setProperty('--d', (n % 4) * .1 + 's'); list.append(b); hoverPlay(b, v);
     });
   }
 
