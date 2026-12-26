@@ -48,6 +48,12 @@
     return pic;
   };
 
+  // Accent colour
+  const COLORS = { orange: 'rgb(216,124,76)', blue: 'rgb(116,158,228)', violet: 'rgb(166,146,190)', red: 'rgb(208,104,92)', gold: 'rgb(212,168,92)', green: 'rgb(150,174,120)' };   // all matte
+  const accent = COLORS[SITE.color] || SITE.color || COLORS.blue;
+  document.documentElement.style.setProperty('--accent', accent);
+  $('link[rel=icon]').href = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="rgb(19,30,58)"/><path d="M4 26C14 25 12 9 28 6" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/></svg>`);
+
   // Shared text
   document.title = SITE.name;
   $$('.name').forEach(e => e.textContent = SITE.name);

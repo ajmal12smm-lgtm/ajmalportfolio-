@@ -20,6 +20,10 @@ const SITE = {
   email: "ajmal12smm@gmail.com",
   phone: "+92 335 9043581",
 
+  // The accent colour of the whole site, glow included.
+  // Pick one: "blue", "orange", "violet", "red", "gold", "green"  or write your own, like "rgb(255,120,180)"
+  color: "blue",
+
   // Your CV. Put the PDF next to index.html with this exact name.
   // Leave it empty ("") to hide the Download CV button.
   cv: "cv.pdf",
